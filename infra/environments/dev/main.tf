@@ -19,3 +19,21 @@ module "eks" {
   vpc_id       = module.network.vpc_id
   subnet_ids   = module.network.private_subnet_ids
 }
+
+module "lb_controller_irsa" {
+  source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
+  version = "~> 6.0"
+
+  name = "${var.cluster_name}-aws-lbc"
+
+  # Creates AND attaches the official AWS LB Controller IAM policy
+  attach_load_balancer_controller_policy = true
+
+  # The IRSA trust wiring (the diagram's step 4)
+  oidc_providers = {
+    this = {
+      provider_arn               = module.eks.oidc_provider_arn
+      namespace_service_accounts = ["kube-system:aws-load-balancer-controller"]
+    }
+  }
+}
